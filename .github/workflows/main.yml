@@ -5,22 +5,27 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build Unsigned App
+      - name: List Schemes & Build Unsigned App
         run: |
+          xcodebuild -list -project "SUMEE!.xcodeproj"
+          SCHEME=$(xcodebuild -list -json -project "SUMEE!.xcodeproj" | python3 -c "import sys, json; schemes = json.load(sys.stdin)['project']['schemes']; print(next((s for s in schemes if 'sumee' in s.lower() and 'widget' not in s.lower() and 'share' not in s.lower()), schemes[0]))")
+          echo "Building scheme: $SCHEME"
           xcodebuild -project "SUMEE!.xcodeproj" \
-            -scheme "sumee" \
+            -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS=""
 
       - name: Package IPA
         run: |
